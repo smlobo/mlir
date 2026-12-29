@@ -5,3 +5,6 @@
 # Lowered mlir files
 *-lowered.mlir
 
+# Jetbrains
+.idea
+
