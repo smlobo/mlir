@@ -137,7 +137,11 @@ size_t  offset2d(size_t i, size_t j, size_t ncols);          // i*ncols + j, usi
 int32_t offset2d_i32(int32_t i, int32_t j, int32_t ncols);   // cast, call offset2d, cast back
 ```
 **Learn:** the `index` type and `arith.index_cast`. `memref` subscripts and loop counters use `index`.
-**Try:** `mlir-opt --convert-arith-to-llvm ex10-index.mlir`, then add `--convert-func-to-llvm`, then `--reconcile-unrealized-casts`. Where do the `unrealized_conversion_cast` ops appear, and when do they go away?
+**Try:** `mlir-opt --convert-arith-to-llvm ex10-index.mlir`, then add `--convert-func-to-llvm`, then
+`--reconcile-unrealized-casts`. Where do the `unrealized_conversion_cast` ops appear, and when do they go away?
+**Answer:** arith-to-llvm adds casts (index ↔ i64) because the function signatures still use index.
+func-to-llvm changes the signatures to i64 and adds more casts, leaving matching pairs.
+reconcile-unrealized-casts removes the pairs.
 
 ### 11. Fast-math flags (`ex11-poly.mlir`)
 ```c
@@ -146,6 +150,7 @@ float poly_fused(float x);   // same ops, each with fastmath<contract>
 ```
 **Learn:** `arith.mulf %a, %b fastmath<contract> : f32`.
 **Compare:** run `clang -O1 -S -o - ex11-poly.ll`. Which version uses `fmadd`? This is the `-ffp-contract` question from NEON exercise 2, as a flag on each op.
+**Careful:** put `fastmath<contract>` on the `addf` ops as well as the `mulf` ops. LLVM fuses at the add: it checks whether an `fadd` can absorb the `fmul` that feeds it, so `contract` on the multiplies alone gives no `fmadd`. (With clang 23, the flag on the add alone is enough.) Mark both anyway: contraction removes the multiply's rounding too, and `-ffp-contract=fast` puts `contract` on every `fmul` and `fadd`.
 
 ---
 
