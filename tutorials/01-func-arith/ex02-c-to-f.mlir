@@ -7,7 +7,7 @@ module {
     %scale = arith.constant 1.8 : f32
     %offset = arith.constant 32.0 : f32
     %mul_result = arith.mulf %c, %scale : f32
-    %f = arith.addf %mul_result, %a : f32
+    %f = arith.addf %mul_result, %offset : f32
     func.return %f : f32
   }
 }
