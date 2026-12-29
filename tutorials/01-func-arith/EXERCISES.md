@@ -24,9 +24,14 @@ To check syntax only, run `mlir-opt ex07-select.mlir`.
 
 ```
 %r = dialect.op %a, %b : type          one type when operands and result agree
+%r = arith.cmpi slt, %a, %b : i32      operand type; the i1 result is implied
 %r = arith.extsi %a : i32 to i64       casts name both types
 %r = arith.constant 1.5 : f32          float constants need the decimal point
 @name = a symbol (function)            %name = an SSA value, assigned once
+
+The type after ':' is whatever each op can't infer: the operand type, the
+result type, or both. mlir-opt --mlir-print-op-generic shows every type:
+  "arith.cmpi"(%a, %b) <{predicate = 2 : i64}> : (i32, i32) -> i1
 
 C type            MLIR type
 int32_t           i32       (uint32_t too: signedness is in the op, not the type)

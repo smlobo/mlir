@@ -93,20 +93,34 @@ static void run(void) {
 }
 #elif EX == 7
 int32_t max_signed(int32_t a, int32_t b);
+int32_t max_signed_inbuilt(int32_t a, int32_t b);
 uint32_t max_unsigned(uint32_t a, uint32_t b);
+uint32_t max_unsigned_inbuilt(uint32_t a, uint32_t b);
 float relu(float x);
+float relu_inbuilt(float x);
 float clamp(float x, float lo, float hi);
+float clamp_inbuilt(float x, float lo, float hi);
 static void run(void) {
     checki("max_signed(-1, 1)", max_signed(-1, 1), 1);
     checki("max_signed(9, 4)", max_signed(9, 4), 9);
+    checki("max_signed_inbuilt(-1, 1)", max_signed_inbuilt(-1, 1), 1);
+    checki("max_signed_inbuilt(9, 4)", max_signed_inbuilt(9, 4), 9);
     checki("max_unsigned(0xFFFFFFFF, 1)", max_unsigned(0xFFFFFFFFu, 1), 0xFFFFFFFFLL);
     checki("max_unsigned(3, 8)", max_unsigned(3, 8), 8);
+    checki("max_unsigned_inbuilt(0xFFFFFFFF, 1)", max_unsigned_inbuilt(0xFFFFFFFFu, 1), 0xFFFFFFFFLL);
+    checki("max_unsigned_inbuilt(3, 8)", max_unsigned_inbuilt(3, 8), 8);
     checkf("relu(-3)", relu(-3), 0, 0);
     checkf("relu(2.5)", relu(2.5f), 2.5, 0);
+    checkf("relu_inbuilt(-3)", relu_inbuilt(-3), 0, 0);
+    checkf("relu_inbuilt(2.5)", relu_inbuilt(2.5f), 2.5, 0);
     checkf("clamp(5, 0, 1)", clamp(5, 0, 1), 1, 0);
     checkf("clamp(-5, 0, 1)", clamp(-5, 0, 1), 0, 0);
     checkf("clamp(0.3, 0, 1)", clamp(0.3f, 0, 1), 0.3f, 0);
     checkf("clamp(NaN, 0, 1) -> lo", clamp(NAN, 0, 1), 0, 0);
+    checkf("clamp_inbuilt(5, 0, 1)", clamp_inbuilt(5, 0, 1), 1, 0);
+    checkf("clamp_inbuilt(-5, 0, 1)", clamp_inbuilt(-5, 0, 1), 0, 0);
+    checkf("clamp_inbuilt(0.3, 0, 1)", clamp_inbuilt(0.3f, 0, 1), 0.3f, 0);
+    checkf("clamp_inbuilt(NaN, 0, 1) -> lo", clamp_inbuilt(NAN, 0, 1), 0, 0);
 }
 #elif EX == 8
 float average(int32_t a, int32_t b);
@@ -127,12 +141,17 @@ static void run(void) {
 }
 #elif EX == 9
 int32_t is_pow2(int32_t x);
+int32_t is_pow2_cmpi(int32_t x);
 int32_t align_up(int32_t x, int32_t align);
 static void run(void) {
     checki("is_pow2(1)", is_pow2(1), 1);
     checki("is_pow2(64)", is_pow2(64), 1);
     checki("is_pow2(48)", is_pow2(48), 0);
     checki("is_pow2(0)", is_pow2(0), 0);
+    checki("is_pow2_cmpi(1)", is_pow2_cmpi(1), 1);
+    checki("is_pow2_cmpi(64)", is_pow2_cmpi(64), 1);
+    checki("is_pow2_cmpi(48)", is_pow2_cmpi(48), 0);
+    checki("is_pow2_cmpi(0)", is_pow2_cmpi(0), 0);
     checki("align_up(13, 8)", align_up(13, 8), 16);
     checki("align_up(16, 8)", align_up(16, 8), 16);
     checki("align_up(0, 64)", align_up(0, 64), 0);
