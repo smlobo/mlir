@@ -84,7 +84,8 @@ int32_t calc(size_t op, int32_t a, int32_t b);   // op 0: a+b, 1: a-b, 2: a*b, o
 ```
 **Learn:** `scf.index_switch %op -> i32`, followed by `case 0 { ... }` and `default { ... }`. Each case yields a value.
 **Notice:** cases do not fall through as they do in C. What does the switch become after `--convert-scf-to-cf`?
-**Answer:** It becomes a `cf.switch` where each "case" value points to a target basic block.
+**Answer:** It becomes a `cf.switch` where each "case" value points to a target basic block. The target basic blocks
+end with an unconditional branch, so the cases don't fall thru'.
 
 ---
 
@@ -97,6 +98,9 @@ int64_t sum_to(size_t n);   // 1 + 2 + ... + n;  sum_to(0) = 0
 **Learn:** `scf.for` with `iter_args`, and `arith.index_cast` from the loop counter to `i64`.
 **Careful:** the upper bound is excluded.
 **Compare:** run `clang -O1 -S -o - ex05-sum.ll`. Where did the loop go?
+**Answer:** It was replaced by a formula, computed as `n*(n-1)/2 + n = n*(n+1)/2`. `mul + umulh` form
+the full 128-bit product, so `n*(n-1)` can't overflow before the divide, and `extr #1` does the 128-bit
+shift right that divides by 2.
 
 ### 6. Factorial (`ex06-factorial.mlir`)
 ```c
