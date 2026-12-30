@@ -143,11 +143,16 @@ static void run(void) {
 }
 #elif EX == 10
 int32_t count_primes(int32_t n);
+int32_t count_primes_no_outer_if(int32_t n);
 static void run(void) {
     checki("count_primes(2)", count_primes(2), 0);
     checki("count_primes(3)", count_primes(3), 1);
     checki("count_primes(10)", count_primes(10), 4);
     checki("count_primes(1000)", count_primes(1000), 168);
+    checki("count_primes_no_outer_if(2)", count_primes_no_outer_if(2), 0);
+    checki("count_primes_no_outer_if(3)", count_primes_no_outer_if(3), 1);
+    checki("count_primes_no_outer_if(10)", count_primes_no_outer_if(10), 4);
+    checki("count_primes_no_outer_if(1000)", count_primes_no_outer_if(1000), 168);
 }
 
 // ---------------------------------------------------------------- Part C: scf.while
