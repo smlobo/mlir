@@ -98,8 +98,8 @@ int64_t sum_to(size_t n);   // 1 + 2 + ... + n;  sum_to(0) = 0
 **Learn:** `scf.for` with `iter_args`, and `arith.index_cast` from the loop counter to `i64`.
 **Careful:** the upper bound is excluded.
 **Compare:** run `clang -O1 -S -o - ex05-sum.ll`. Where did the loop go?
-**Answer:** It was replaced by a formula, computed as `n*(n-1)/2 + n = n*(n+1)/2`. `mul + umulh` form
-the full 128-bit product, so `n*(n-1)` can't overflow before the divide, and `extr #1` does the 128-bit
+**Answer:** It was replaced by a formula, a closed form = `n*(n+1)/2`. `mul + umulh` form the full
+128-bit product, so the product can't overflow before the divide, and `extr #1` does the 128-bit
 shift right that divides by 2.
 
 ### 6. Factorial (`ex06-factorial.mlir`)
@@ -115,6 +115,8 @@ int64_t fib(size_t n);   // 0, 1, 1, 2, 3, 5, ...
 ```
 **Learn:** two carried values: `iter_args(%a = ..., %b = ...) -> (i64, i64)`.
 **Notice:** C needs a temporary variable for `a, b = b, a + b`. Why don't you?
+**Answer:** scf.yield assigns all the iter_args at once, and every yielded value is computed
+from the previous iteration's values, so nothing is overwritten before it's read.
 **Try:** `mlir-opt --scf-for-to-while ex07-fib.mlir`. This previews Part C.
 
 ### 8. Nested loops (`ex08-nested.mlir`)
@@ -125,6 +127,7 @@ void emit_triangle(int32_t n);   // for i in 0..n-1, for j in 0..i: emit(i*10 + 
 ```
 **Learn:** loops with no carried value, and an inner bound that depends on the outer counter.
 **Try:** `mlir-opt --loop-invariant-code-motion ex08-nested.mlir`. Compute `i*10` inside the inner loop first, and see where it ends up.
+**Answer:** The invariant `i*10` in the inner loop is moved to the outer loop.
 
 ### 9. FizzBuzz (`ex09-fizzbuzz.mlir`)
 ```c
