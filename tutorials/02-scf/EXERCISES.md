@@ -162,6 +162,9 @@ int32_t collatz(int64_t n);   // steps to reach 1: n even -> n/2, n odd -> 3n+1
 ```
 **Learn:** an `scf.if` that yields the next value inside a while loop, and carried values of different types.
 **Say it:** why can't this be an `scf.for`?
+**Answer:** `scf.for`'s bounds and step are evaluated once, before the loop, so the trip
+count is fixed up front. Collatz stops when n reaches 1, which is only known inside
+the loop, so it needs `scf.while`.
 
 ### 13. Do-while (`ex13-digits.mlir`)
 ```c
@@ -175,6 +178,9 @@ int32_t smallest_factor(int32_t n);   // smallest d >= 2 that divides n; n >= 2
 ```
 **Learn:** moving a `break` condition into `scf.condition`.
 **Then:** stop when `d*d > n` and return `n`. How many iterations does 1000003 take before and after?
+**Answer:** Before breaking out of the loop for `d*d > n`, 1000003 would have taken
+`1000003-2` iterations. After the early break, it takes `~sqrt(1000003)` iterations,
+which is `1001-2` iterations.
 
 ---
 
