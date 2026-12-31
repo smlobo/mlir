@@ -9,6 +9,7 @@ cp template.mlir ex03-sum.mlir   # name must start with exNN-
 # write the functions
 ./run.sh 3                       # lowers, builds with -DEX=3, runs the tests, prints PASS/FAIL
 CHECK=1 ./run.sh 3               # same, but stops at the first out-of-bounds access
+OPT=-O2 ./run.sh 3               # same, but -O2, which runs the loop vectorizer
 ```
 
 `memref.load` does not check bounds, just like C. If a test gives a strange answer or crashes, run it with `CHECK=1`: it prints the op and its line number.
@@ -53,8 +54,11 @@ float get(memref1d<float> a, size_t i);              // a[i]
 void  swap(memref1d<float> a, size_t i, size_t j);   // swap a[i] and a[j]
 ```
 **Learn:** `memref.load`, `memref.store`, and `memref<?xf32>` as an argument type.
+
 **Notice:** `store` is the first op here that changes something. The order of loads and stores matters, which was never true of `arith` ops.
+
 **Look:** find `@get` in the lowered file. How many arguments does one memref become?
+
 **Answer:** A 1d memref becomes 5 args (*allocated, *aligned, offset, size[1], stride[1]). A 2d memref
 becomes 7 args (size and stride arrays are each 2 long).
 
@@ -70,11 +74,15 @@ void iota(memref1d<int32_t> a);          // a[i] = i
 float sum_f32(memref1d<float> a);   // size may be 0
 ```
 **Learn:** load inside a loop, and carry the total in `iter_args`.
+
 **Try:** write a second version, `@sum_var`, that keeps the total in memory as you would in C:
 `%total = memref.alloca() : memref<f32>`, then load and store `%total[]`. Run `mlir-opt --mem2reg ex03-sum.mlir`
 and compare the two functions.
+
 **Answer:** The 2 functions are identical. `--mem2reg` converts the memory based addition to SSA form.
+
 **Compare:** NEON exercise 10. Does `clang -O2 -S -o - ex03-sum.ll` vectorize this? Why not?
+
 **Answer:** Only the loads are vectorized (via `ldp`): the `fadds` stay scalar and in order (a strict
 reduction), because reordering float adds changes the rounding. `-ffast-math` only affects
 C source, not a .ll file; added `fastmath<reassoc>` to the arith.addf to get fadd.4s (in `sum_vectorized_addf`).
@@ -84,7 +92,15 @@ C source, not a .ll file; added `fastmath<reassoc>` to the arith.addf to get fad
 void saxpy(memref1d<float> y, memref1d<float> x, float a);   // y[i] += a * x[i]
 ```
 **Learn:** read, compute and write back.
-**Compare:** NEON exercises 8 and 9. `clang -O2 -S -o - ex04-saxpy.ll` does vectorize this one. It compares some addresses before the vector loop: what is it afraid of?
+
+**Compare:** NEON exercises 8 and 9. `clang -O2 -S -o - ex04-saxpy.ll` does vectorize this one. It compares
+some addresses before the vector loop: what is it afraid of?
+
+**Answer:** It's afraid of aliasing: `x` and `y` could overlap (e.g. y = &a[1], x = &a[0]),
+so storing `y[i]` would change a later `x[i+1]`. The vector loop loads 16 x values before
+storing any y, which would read stale data. cmp + ccmp test x_start < y_end &&
+y_start < x_end; if the ranges overlap it falls back to the scalar loop. A `memref` has
+no restrict/noalias, so the check happens at run time.
 
 ### 5. Argmax (`ex05-argmax.mlir`)
 ```c

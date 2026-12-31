@@ -133,14 +133,43 @@ static void run(void) {
     checkf("sum_vectorized_addf n=0", CI(sum_vectorized_addf)(M1(f32_1d, a, 0)), 0, 0);
     checkf("sum_vectorized_addf n=1", CI(sum_vectorized_addf)(M1(f32_1d, a, 1)), 1, 0);
     checkf("sum_vectorized_addf n=4", CI(sum_vectorized_addf)(M1(f32_1d, a, 4)), 7.5, 0);
+
+    // n = 37 reaches the vector code at -O2 (OPT=-O2 ./run.sh 3): two 16-float
+    // iterations, one 4-float iteration, then one scalar element. Small integers
+    // sum exactly in any order, so a reassoc result must match exactly.
+    float b[37];
+    for (int i = 0; i < 37; i++) b[i] = (float)(i + 1);
+    checkf("sum_f32 n=37", CI(sum_f32)(M1(f32_1d, b, 37)), 703, 0);
+    checkf("sum_memory n=37", CI(sum_memory)(M1(f32_1d, b, 37)), 703, 0);
+    checkf("sum_vectorized_addf n=37", CI(sum_vectorized_addf)(M1(f32_1d, b, 37)), 703, 0);
 }
 #elif EX == 4
 void CI(saxpy)(f32_1d* y, f32_1d* x, float a);
+void CI(saxpy_fused)(f32_1d* y, f32_1d* x, float a);
 static void run(void) {
     float x[5] = {1, 2, 3, 4, 5}, y[6] = {10, 20, 30, 40, 50, 99};
     CI(saxpy)(M1(f32_1d, y, 5), M1(f32_1d, x, 5), 2);
     check_arrf("saxpy, then a guard value", y, (float[]){12, 24, 36, 48, 60, 99}, 6);
     check_arrf("saxpy changed x", x, (float[]){1, 2, 3, 4, 5}, 5);
+    float yy[6] = {10, 20, 30, 40, 50, 99};
+    CI(saxpy_fused)(M1(f32_1d, yy, 5), M1(f32_1d, x, 5), 2);
+    check_arrf("saxpy_fused, then a guard value", yy, (float[]){12, 24, 36, 48, 60, 99}, 6);
+    check_arrf("saxpy_fused changed x", x, (float[]){1, 2, 3, 4, 5}, 5);
+
+    // n = 37 reaches the vector code at -O2 (OPT=-O2 ./run.sh 4): two 16-float
+    // iterations, one 4-float iteration, then one scalar element. With small
+    // integers, a*x + y is exact whether or not it is fused into fmla.
+    float bx[37], by[38], byf[38], want[38];
+    for (int i = 0; i < 37; i++) {
+        bx[i] = (float)(i + 1);
+        by[i] = byf[i] = (float)(10 * (i + 1));
+        want[i] = (float)(12 * (i + 1));
+    }
+    by[37] = byf[37] = want[37] = 99;   // guard value
+    CI(saxpy)(M1(f32_1d, by, 37), M1(f32_1d, bx, 37), 2);
+    check_arrf("saxpy n=37, then a guard value", by, want, 38);
+    CI(saxpy_fused)(M1(f32_1d, byf, 37), M1(f32_1d, bx, 37), 2);
+    check_arrf("saxpy_fused n=37, then a guard value", byf, want, 38);
 }
 #elif EX == 5
 size_t CI(argmax)(f32_1d* a);
