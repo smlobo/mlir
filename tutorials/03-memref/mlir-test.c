@@ -213,14 +213,21 @@ static void run(void) {
 }
 #elif EX == 9
 void CI(matmul)(f32_2d* c, f32_2d* a, f32_2d* b);
+void CI(matmul_outer)(f32_2d* c, f32_2d* a, f32_2d* b);
 static void run(void) {
     float a[6] = {1, 2, 3, 4, 5, 6}, b[6] = {7, 8, 9, 10, 11, 12};
     float c[5] = {-1, -1, -1, -1, 99};
     CI(matmul)(M2(f32_2d, c, 2, 2), M2(f32_2d, a, 2, 3), M2(f32_2d, b, 3, 2));
     check_arrf("matmul 2x3 * 3x2", c, (float[]){58, 64, 139, 154, 99}, 5);
+    float cc[5] = {-1, -1, -1, -1, 99};
+    CI(matmul_outer)(M2(f32_2d, cc, 2, 2), M2(f32_2d, a, 2, 3), M2(f32_2d, b, 3, 2));
+    check_arrf("matmul_outer 2x3 * 3x2", cc, (float[]){58, 64, 139, 154, 99}, 5);
     float d[3];
     CI(matmul)(M2(f32_2d, d, 1, 3), M2(f32_2d, a, 1, 2), M2(f32_2d, b, 2, 3));
     check_arrf("matmul 1x2 * 2x3", d, (float[]){27, 30, 33}, 3);
+    float dd[3];
+    CI(matmul_outer)(M2(f32_2d, dd, 1, 3), M2(f32_2d, a, 1, 2), M2(f32_2d, b, 2, 3));
+    check_arrf("matmul_outer 1x2 * 2x3", dd, (float[]){27, 30, 33}, 3);
 }
 
 // ---------------------------------------------------------------- Part C: allocation

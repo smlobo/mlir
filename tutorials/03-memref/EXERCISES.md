@@ -117,6 +117,7 @@ void insertion_sort(memref1d<int32_t> a);   // ascending, in place
 //     a[j] = key
 ```
 **Learn:** an `scf.while` that reads memory in its condition.
+
 **Careful:** `&&` can't be `arith.andi` this time. When `j` is 0, `a[j-1]` must not be loaded at all. (Mandelbrot asked when this would matter.)
 
 ---
@@ -129,7 +130,10 @@ float trace3(memref2d<float> m);                          // sum of the diagonal
 void  row_sums(memref1d<float> out, memref2d<float> m);   // out[i] = sum of row i; memref<?x?xf32>
 ```
 **Learn:** two indices, `memref.dim` for dimensions 0 and 1, and a carried inner loop whose result is stored by the outer loop.
+
 **Try:** use `memref.dim` in `trace3` too, then run `mlir-opt --canonicalize ex07-shapes.mlir`. What does it become?
+
+**Answer:** For a static shape, the `memref.dim` operation is converted to an `arith.constant`.
 
 ### 8. Transpose (`ex08-transpose.mlir`)
 ```c
