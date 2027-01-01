@@ -146,7 +146,9 @@ void transpose(memref2d<float> out, memref2d<float> in);   // out[j][i] = in[i][
 void matmul(memref2d<float> c, memref2d<float> a, memref2d<float> b);   // c = a * b
 ```
 **Learn:** a three-deep loop nest. Carry the sum over `k` in `iter_args` and store it once.
+
 **Careful:** `c` starts out holding junk.
+
 **Keep this one:** the `affine` tutorial starts from it, and tiles and reorders it with passes.
 
 ---
@@ -158,24 +160,41 @@ void matmul(memref2d<float> c, memref2d<float> a, memref2d<float> b);   // c = a
 void rotate_left(memref1d<int32_t> a, size_t k);   // {1,2,3,4,5}, k=2 -> {3,4,5,1,2};  k < size
 ```
 Copy `a` to a temporary buffer, then write back from it.
+
 **Learn:** `memref.alloc(%n)`, `memref.copy`, `memref.dealloc`. `arith.remui` handles the wraparound.
+
 **Try:** leave out the `dealloc` and run the test.
+
+**Answer:** The memory allocation tracker reports `2` buffers not freed since `rotate_left`
+was called twice.
 
 ### 11. Return a buffer (`ex11-squares.mlir`)
 ```c
 memref1d<int32_t> squares(size_t n);   // a new buffer holding 0, 1, 4, 9, ...
 ```
 **Learn:** a function whose result type is `memref<?xi32>`. The caller frees it, so you must not.
+
 **Look:** what does `@squares` return in the lowered file?
+
+**Answer:** It returns a memref1d struct:
+`struct { int32_t *allocated, *aligned; int64_t offset, size[1], stride[1]; }`. The C wrapper
+`_mlir_ciface_squares` returns the struct through a pointer in the first argument.
 
 ### 12. Stack memory (`ex12-distinct.mlir`)
 ```c
 int32_t count_distinct(memref1d<int8_t> a);   // how many different byte values appear
 ```
 Use a 256-entry "seen" table on the stack.
+
 **Learn:** `memref.alloca() : memref<256xi1>`. It is freed when the function returns.
+
 **Careful:** the table starts out holding junk. Bytes are signed in C, so use `arith.index_castui` to turn an `i8` into an index from 0 to 255.
+
 **Say it:** why must you not put an `alloca` inside a long loop, or return one?
+
+**Answer:** `alloca` is stack memory. Putting it in a long loop will increase the stack size for
+each iteration, potentially causing an overflow. Its lifetime ends when the function
+returns. Returning one would give the caller a pointer to a stack frame that no longer exists.
 
 ### 13. Constant tables (`ex13-days.mlir`)
 ```c
@@ -187,6 +206,10 @@ memref.global "private" constant @days : memref<12xi32> = dense<[31, 28, ...]>
 %t = memref.get_global @days : memref<12xi32>
 ```
 **Look:** compare `@days` in the lowered file with the `llvm.mlir.global` strings in `hello-world.mlir`.
+
+**Answer:** Both are `!llvm.array<n x T>` globals. The strings in `hello-world.mlir` are initialized
+with a `string` attribute, and `@days` with a `dense<...> : tensor<12xi32>` attribute. The tensor
+type only describes the constant data; the global itself is an array.
 
 ---
 
