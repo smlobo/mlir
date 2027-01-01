@@ -227,16 +227,28 @@ Write one private `@sum` that works on any strided 1-D view, and call it from bo
      : memref<?x?xf32> to memref<?xf32, strided<[?], offset: ?>>
 ```
 **Learn:** a row's elements are next to each other, so its type is `strided<[1], offset: ?>`. Convert it to the general type with `memref.cast %a : A to B`.
+
 **Tip:** name the long type with an alias on a line above `module {`: `!view = memref<?xf32, strided<[?], offset: ?>>`.
+
 **Try:** `mlir-opt --inline --fold-memref-alias-ops --canonicalize ex14-subview.mlir`. What happened to the views?
+
+**Answer:** The subview goes away, and the summing loops index straight into the 2d matrix. 
 
 ### 15. Flatten and blocks (`ex15-views.mlir`)
 ```c
 float sum_all(memref2d<float> m);                          // flatten to 1-D, then use one loop
 void  zero_block(memref2d<float> m, size_t r, size_t c);   // zero the 2x2 block whose corner is m[r][c]
+float collapse2d(memref3d<float> m, size_t r, size_t c);   // collapse to 2-D, return [r,c]
+float expand3d(memref1d<float> m, size_t b, size_t r, size_t c); // expand to 3-D, return [b,r,c]
 ```
 **Learn:** `memref.collapse_shape %m [[0, 1]] : memref<?x?xf32> into memref<?xf32>`, and a 2-D subview with static sizes.
+
 **Say it:** you can flatten a whole matrix without copying. Why can't you flatten that 2x2 block to one with stride 1?
+
+**Answer:** There is a gap between the subview row 0 & 1 - the remaining columns before the corner, as well as after
+"corner + 2". Also, the subview cannot be cast to `memref<?x?xf32>` since the default offset is 0, and the subview
+offset at runtime is `r*ncols+c`.
+
 **Later:** a view of a small block is what tiling works on.
 
 ### 16. Game of Life (`ex16-life.mlir`)

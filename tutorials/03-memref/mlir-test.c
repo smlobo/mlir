@@ -21,6 +21,7 @@
     typedef struct { T *allocated, *aligned; int64_t offset, size[1], stride[1]; } N
 #define DESC2(T, N) \
     typedef struct { T *allocated, *aligned; int64_t offset, size[2], stride[2]; } N
+typedef struct { float *allocated, *aligned; int64_t offset, size[3], stride[3]; } f32_3d;
 DESC1(float, f32_1d);
 DESC1(int32_t, i32_1d);
 DESC1(int8_t, i8_1d);
@@ -28,6 +29,7 @@ DESC2(float, f32_2d);
 DESC2(int8_t, i8_2d);
 #define M1(N, p, n) (&(N){(p), (p), 0, {(n)}, {1}})
 #define M2(N, p, r, c) (&(N){(p), (p), 0, {(r), (c)}, {(c), 1}})
+#define M3(N, p, b, r, c) (&(N){(p), (p), 0, {(b), (r), (c)}, {(r)*(c), (c), 1}})
 
 // ---------------------------------------------------------------- allocator
 // memref.alloc and memref.dealloc end up here, so leaks can be counted.
@@ -286,10 +288,16 @@ static void run(void) {
 #elif EX == 15
 float CI(sum_all)(f32_2d* m);
 void CI(zero_block)(f32_2d* m, size_t r, size_t c);
+float CI(collapse2d)(f32_3d* t, size_t r, size_t c);
+float CI(expand3d)(f32_1d* t, size_t b, size_t r, size_t c);
 static void run(void) {
     float m[20];
     for (int i = 0; i < 20; i++) m[i] = i + 1;
     checkf("sum_all 4x5", CI(sum_all)(M2(f32_2d, m, 4, 5)), 210, 0);
+    checkf("collapse2d 2x2x5 [1,1]", CI(collapse2d)(M3(f32_3d, m, 2, 2, 5), 1, 1), 7, 0);
+    checkf("collapse2d 2x2x5 [2,3]", CI(collapse2d)(M3(f32_3d, m, 2, 2, 5), 2, 3), 14, 0);
+    checkf("expand3d 20 [0,1,1]", CI(expand3d)(M1(f32_1d, m, 20), 0, 1, 1), 7, 0);
+    checkf("expand3d 20 [1,0,3]", CI(expand3d)(M1(f32_1d, m, 20), 1, 0, 3), 14, 0);
     CI(zero_block)(M2(f32_2d, m, 4, 5), 1, 2);
     check_arrf("zero_block(m, 1, 2)", m,
                (float[]){1, 2, 3, 4, 5, 6, 7, 0, 0, 10, 11, 12, 0, 0, 15, 16, 17, 18, 19, 20}, 20);
