@@ -129,6 +129,7 @@ static void run(void) {
 }
 #elif EX == 2
 void CI(swap)(f32_1d* result, f32_1d* a, size_t i, size_t j);
+void CI(swap_late)(f32_1d* result, f32_1d* a, size_t i, size_t j);
 static void run(void) {
     f32_1d r;
     CI(swap)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40}), 4), 0, 2);
@@ -136,6 +137,12 @@ static void run(void) {
     CI(swap)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40}), 4), 3, 1);
     result1("swap(a, 3, 1)", r, (float[]){10, 40, 30, 20}, 4);
     CI(swap)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40}), 4), 1, 1);
+    result1("swap(a, 1, 1)", r, (float[]){10, 20, 30, 40}, 4);
+    CI(swap_late)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40}), 4), 0, 2);
+    result1("swap(a, 0, 2)", r, (float[]){30, 20, 10, 40}, 4);
+    CI(swap_late)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40}), 4), 3, 1);
+    result1("swap(a, 3, 1)", r, (float[]){10, 40, 30, 20}, 4);
+    CI(swap_late)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40}), 4), 1, 1);
     result1("swap(a, 1, 1)", r, (float[]){10, 20, 30, 40}, 4);
 }
 #elif EX == 3

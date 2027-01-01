@@ -76,7 +76,16 @@ tensor1d<float> swap(tensor1d<float> a, size_t i, size_t j);
 ```
 **Learn:** a chain of two inserts, where the second one starts from the result of the first.
 
-**Try:** add `@swap_late`. Insert `a[j]` at `i` first, and only then extract the old `a[i]` from `%a`. With a memref this order is a bug. Is it one here? What does the bufferized file do to keep it correct?
+**Try:** add `@swap_late`. Insert `a[j]` at `i` first, and only then extract the old `a[i]` from
+`%a`. With a memref this order is a bug. Is it one here? What does the bufferized file do to keep
+it correct?
+
+**Answer:** A `tensor.insert` creates a new tensor. Extracting from the original tensor makes this
+ordering not a bug. The bufferized file does a `memref.alloc` & `memref.copy`, and returns this
+buffer to the caller. Bufferization sees that `%a` is read again after the first insert, so that
+insert can't write into `%a's` buffer in place. One-Shot Bufferize finds that read, allocates a new 
+buffer for `%a2`, copies `%a` into it, and keeps reading the old value from `%arg0`. That's how it
+keeps the `memref` "bug" order correct.
 
 ### 3. Iota (`ex03-iota.mlir`)
 ```c
