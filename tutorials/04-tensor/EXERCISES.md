@@ -95,6 +95,10 @@ tensor1d<int32_t> iota(size_t n);   // {0, 1, 2, ...};  n may be 0
 
 **Look:** the source has a new tensor on every iteration. How many buffers are there?
 
+**Answer:** `tensor.empty` creates a single buffer. Bufferization sees that every new loop carried
+tensor only has a `tensor.insert` and no read, so every iteration reuses the same buffer, and the
+loop stops carrying a value at all
+
 ### 4. SAXPY (`ex04-saxpy.mlir`)
 ```c
 tensor1d<float> saxpy(tensor1d<float> y, tensor1d<float> x, float a);         // with a loop
