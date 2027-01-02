@@ -149,6 +149,10 @@ int32_t weekday(int32_t y, int32_t m, int32_t d);   // 0 = Sunday;  m = 1 for Ja
 
 **Compare:** `memref` exercise 13. What did you have to write by hand there that bufferization adds here?
 
+**Answer:** Bufferization turns the constant into a private `memref.global`, the use into
+`memref.get_global`, and `tensor.extract` into `memref.load`. In memref ex13 I wrote all three by
+hand. 
+
 ### 7. Generate (`ex07-generate.mlir`)
 ```c
 tensor1d<int32_t> squares(size_t n);               // {0, 1, 4, 9, ...}
@@ -157,6 +161,15 @@ tensor2d<float>   transpose(tensor2d<float> m);
 **Learn:** `tensor.generate`. It takes one size for each `?`, and one block argument for each dimension. No loop and no `tensor.empty`.
 
 **Say it:** `tensor.generate` says what each element is, but not the order to compute them in. An `scf.for` does fix an order. What could a compiler do with that freedom?
+
+**Answer:** The freedom means  that every element is independent by construction, so the compiler
+can:
+- compute the elements in parallel, on threads or a GPU
+- choose the loop order and tiling, for example tiling transpose so that both the reads and the writes stay in cache
+- fuse the generate into the op that uses it
+
+With an `scf.for`, it would first have to prove that reordering is safe. The bufferized file shows
+bufferization choosing an order itself.
 
 ### 8. Matrix multiply (`ex08-matmul.mlir`)
 ```c
@@ -167,6 +180,9 @@ tensor2d<float> matmul(tensor2d<float> a, tensor2d<float> b);
 **Careful:** the inner loop starts from the outer loop's block argument, not from the `tensor.empty`.
 
 **Compare:** the bufferized file with your `memref` exercise 9. Who allocates the result now?
+
+**Answer:** Now `matmul()` allocates the result which is returned to the caller. The caller will
+need to free this buffer. The `memref.alloc` comes from the `tensor.generate`.
 
 ---
 
