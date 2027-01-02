@@ -10,6 +10,7 @@ cp template.mlir ex03-iota.mlir   # name must start with exNN-
 ./run.sh 3                        # bufferizes, lowers, builds with -DEX=3, runs the tests, prints PASS/FAIL
 CHECK=1 ./run.sh 3                # same, but stops at the first out-of-bounds access
 LAYOUT=infer-layout-map ./run.sh 9   # same, but functions accept views (exercise 9)
+FUSE=1 ./run.sh 4                 # same, but fuses elementwise linalg ops first (exercise 4)
 ```
 
 **Read `exNN-name-bufferized.mlir` after every exercise.** `run.sh` writes it, and it shows your function after `--one-shot-bufferize` turned each tensor into a memref. Most of the learning in this set is there. Deallocations are added in a later step, so you won't see them in that file.
@@ -111,7 +112,20 @@ tensor1d<float> saxpy_whole(tensor1d<float> y, tensor1d<float> x, float a);   //
 
 **Look:** how many loops and extra buffers does `@saxpy_whole` have?
 
-**Try:** `mlir-opt --convert-elementwise-to-linalg --linalg-fuse-elementwise-ops --canonicalize ex04-saxpy.mlir`. What happened to the multiply and the add? Why is this easier to do on tensors than on memref loops?
+**Answer:** `@saxpy_whole` has the same number of buffers as `@saxpy`, but it has 3 loops. For
+`tensor.splat` of `%a`, for the `mulf`, and for the `addf`.
+
+**Try:** `mlir-opt --convert-elementwise-to-linalg --linalg-fuse-elementwise-ops --canonicalize
+ ex04-saxpy.mlir`. What happened to the multiply and the add? Why is this easier to do on tensors
+than on memref loops?
+
+**Answer:** To get fusion into a single loop we need to `--canonicalize` and fuse again - the
+pipeline is: `--convert-elementwise-to-linalg --linalg-fuse-elementwise-ops --canonicalize
+--linalg-fuse-elementwise-ops --canonicalize`. With this: one `linalg.generic` whose body does
+`mulf` then `addf`, so after bufferization there's one loop. (The `tensor.splat` still gets its own
+loop.) This is easier with tensors because these are values. The fusion only needs to follow `%ax`
+to its one use, and no store can change `%ax` in between. Fusing memref loops means proving that
+the two loops' loads and stores don't conflict, which is dependence and aliasing analysis.
 
 ---
 

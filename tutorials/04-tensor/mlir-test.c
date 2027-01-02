@@ -157,6 +157,7 @@ static void run(void) {
 #elif EX == 4
 void CI(saxpy)(f32_1d* result, f32_1d* y, f32_1d* x, float a);
 void CI(saxpy_whole)(f32_1d* result, f32_1d* y, f32_1d* x, float a);
+void CI(saxpy_whole_fused)(f32_1d* result, f32_1d* y, f32_1d* x, float a);
 static void run(void) {
     float x[5] = {1, 2, 3, 4, 5}, want[5] = {12, 24, 36, 48, 60};
     f32_1d r;
@@ -164,6 +165,8 @@ static void run(void) {
     result1("saxpy", r, want, 5);
     CI(saxpy_whole)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40, 50}), 5), M1(f32_1d, x, 5), 2);
     result1("saxpy_whole", r, want, 5);
+    CI(saxpy_whole_fused)(&r, M1(f32_1d, ((float[]){10, 20, 30, 40, 50}), 5), M1(f32_1d, x, 5), 2);
+    result1("saxpy_whole_fused", r, want, 5);
     check_arrf("x was changed", x, (float[]){1, 2, 3, 4, 5}, 5);
 }
 
